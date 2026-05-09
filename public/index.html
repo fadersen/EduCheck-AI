@@ -129,6 +129,9 @@
 
             <div class="mode-panel hidden" id="text-panel">
               <label class="label" for="questions-text">Вопросы</label>
+              <p class="field-hint" id="questions-text-hint">
+                Один вопрос — одна строка. Ответы ниже указывайте в том же порядке: одна строка на вопрос — так проверка и подстройка оценок работают точнее.
+              </p>
               <textarea
                 id="questions-text"
                 name="questions-text"
@@ -159,6 +162,9 @@
 
             <div class="field-group">
               <label class="label" for="answers-text">Ответы студента</label>
+              <p class="field-hint field-hint--answers" id="answers-hint" hidden>
+                В режиме «текст» и «по теме» ответы обычно идут построчно в том же порядке, что и вопросы.
+              </p>
               <textarea
                 id="answers-text"
                 name="answers-text"
@@ -180,6 +186,15 @@
           <section class="result-box" id="result-box" hidden>
             <div class="result-box-header">
               <h2>Результат</h2>
+              <div class="result-box-header-actions">
+                <div class="result-export-actions" id="result-export-actions" hidden>
+                  <button type="button" class="result-export-btn" id="result-copy-report-btn" title="Текст отчёта в буфер обмена">
+                    Копировать отчёт
+                  </button>
+                  <button type="button" class="result-export-btn" id="result-download-json-btn" title="Скачать результат как JSON">
+                    Скачать JSON
+                  </button>
+                </div>
               <button
                 type="button"
                 class="result-dismiss-btn"
@@ -193,6 +208,7 @@
                   <path d="M10 11v6M14 11v6" />
                 </svg>
               </button>
+              </div>
             </div>
             <p id="result-text"></p>
           </section>

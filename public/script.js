@@ -25,21 +25,104 @@ resultContent.id = "result-content";
 resultTextNode.replaceWith(resultContent);
 
 const resultDismissBtn = document.getElementById("result-dismiss-btn");
+const resultExportActions = document.getElementById("result-export-actions");
+const resultCopyReportBtn = document.getElementById("result-copy-report-btn");
+const resultDownloadJsonBtn = document.getElementById("result-download-json-btn");
+const answersHint = document.getElementById("answers-hint");
+
+/** Последний успешный результат проверки — для копирования и скачивания JSON. */
+let lastExportPayload = null;
 
 function setResultDismissVisible(visible) {
   if (resultDismissBtn) resultDismissBtn.hidden = !visible;
+}
+
+function setResultExportVisible(visible) {
+  if (resultExportActions) resultExportActions.hidden = !visible;
 }
 
 function dismissCurrentResult() {
   localStorage.removeItem(CURRENT_RESULT_KEY);
   resultContent.innerHTML = "";
   resultBox.hidden = true;
+  lastExportPayload = null;
   setResultDismissVisible(false);
+  setResultExportVisible(false);
+}
+
+function buildExportReportText(payload) {
+  const results = normalizeQuestions(payload);
+  if (!results.length) return "";
+  const lines = ["EduCheck AI — отчёт по проверке", `Дата: ${new Date().toLocaleString("ru-RU")}`, ""];
+  results.forEach((item, index) => {
+    lines.push(`Вопрос ${index + 1}: ${item.question || ""}`);
+    lines.push(`Оценка: ${item.grade ?? ""} / 5`);
+    lines.push(`Комментарий: ${item.gradeComment || ""}`);
+    lines.push(`Эталонный ответ: ${item.correctAnswer || ""}`);
+    lines.push(`Замечания: ${item.missed || ""}`);
+    const fus = Array.isArray(item.followUpQuestions) ? item.followUpQuestions : [];
+    if (fus.length) lines.push(`Уточняющие вопросы: ${fus.join("; ")}`);
+    lines.push("");
+  });
+  return lines.join("\n");
+}
+
+async function copyReportToClipboard() {
+  if (!lastExportPayload) return;
+  const text = buildExportReportText(lastExportPayload);
+  if (!text.trim()) {
+    try {
+      await navigator.clipboard.writeText(JSON.stringify(lastExportPayload, null, 2));
+    } catch (_err) {
+      window.prompt("Скопируйте вручную:", JSON.stringify(lastExportPayload, null, 2));
+    }
+    return;
+  }
+  try {
+    await navigator.clipboard.writeText(text);
+  } catch (_err) {
+    window.prompt("Скопируйте отчёт вручную:", text);
+    return;
+  }
+  const btn = resultCopyReportBtn;
+  const prev = btn && btn.textContent;
+  if (btn) {
+    btn.textContent = "Скопировано";
+    window.setTimeout(() => {
+      btn.textContent = prev || "Копировать отчёт";
+    }, 2000);
+  }
+}
+
+function downloadResultJson() {
+  if (!lastExportPayload) return;
+  const blob = new Blob([JSON.stringify(lastExportPayload, null, 2)], { type: "application/json;charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = `educheck-result-${Date.now()}.json`;
+  a.rel = "noopener";
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
 }
 
 if (resultDismissBtn) {
   resultDismissBtn.addEventListener("click", () => {
     dismissCurrentResult();
+  });
+}
+
+if (resultCopyReportBtn) {
+  resultCopyReportBtn.addEventListener("click", () => {
+    copyReportToClipboard();
+  });
+}
+
+if (resultDownloadJsonBtn) {
+  resultDownloadJsonBtn.addEventListener("click", () => {
+    downloadResultJson();
   });
 }
 
@@ -117,6 +200,7 @@ function setMode(mode) {
 
   updateAnswersPlaceholder();
   updateSubmitLabel();
+  if (answersHint) answersHint.hidden = mode === "photo";
 }
 
 function applyTheme(theme) {
@@ -167,7 +251,7 @@ if (generateTopicBtn && topicNameInput && generatedQuestionsList && generatedQue
           showRateLimitStatus(payload?.error || "Лимит запросов.");
           return;
         }
-        throw new Error(payload?.error || `Ошибка: ${response.status}`);
+        throw new Error(formatApiErrorResponse(payload, response));
       }
 
       const questions = Array.isArray(payload?.questions) ? payload.questions : [];
@@ -185,7 +269,7 @@ if (generateTopicBtn && topicNameInput && generatedQuestionsList && generatedQue
       resultBox.hidden = true;
       setResultDismissVisible(false);
     } catch (error) {
-      showError(error.message || "Не удалось сгенерировать вопросы.");
+      showError(formatFetchFailureMessage(error));
     } finally {
       hideLoader();
       generateTopicBtn.disabled = false;
@@ -277,6 +361,29 @@ function escapeHtml(text) {
     .replace(/>/g, "&gt;")
     .replace(/"/g, "&quot;")
     .replace(/'/g, "&#039;");
+}
+
+/** Собирает текст ошибки из JSON API (поля error + details) и статуса HTTP. */
+function formatApiErrorResponse(payload, response) {
+  const statusLine = response
+    ? `Ошибка сервера: ${response.status}${response.statusText ? ` (${response.statusText})` : ""}`
+    : "Сервер не ответил.";
+  if (!payload || typeof payload !== "object") return statusLine;
+  const err = payload.error != null ? String(payload.error).trim() : "";
+  const det = payload.details != null ? String(payload.details).trim() : "";
+  if (det && err && det !== err && !err.includes(det)) {
+    return `${err} — ${det}`;
+  }
+  if (det && !err) return det;
+  if (err) return err;
+  return statusLine;
+}
+
+function formatFetchFailureMessage(error) {
+  if (error instanceof TypeError && String(error.message).includes("fetch")) {
+    return "Не удалось связаться с сервером. На бесплатном Render первый запрос после простоя может занять до минуты — повторите ещё раз. Если ошибка повторяется, проверьте логи сервиса и переменную OPENROUTER_API_KEY в Render → Environment.";
+  }
+  return error.message || "Неизвестная ошибка";
 }
 
 function scoreColor(score) {
@@ -560,7 +667,9 @@ function removeQuestionFromResult(questionIndex) {
     localStorage.removeItem(CURRENT_RESULT_KEY);
     resultContent.innerHTML = "";
     resultBox.hidden = true;
+    lastExportPayload = null;
     setResultDismissVisible(false);
+    setResultExportVisible(false);
     updateLatestHistoryFromCurrentResult({ results: [] });
     return;
   }
@@ -608,14 +717,18 @@ function renderResult(payload, options = {}) {
   const questions = normalizeQuestions(payload);
 
   if (questions.length === 0) {
+    lastExportPayload = cloneData(payload);
     resultContent.innerHTML = `
       <p>Сервер вернул ответ, но результаты по вопросам не найдены.</p>
       <pre>${escapeHtml(JSON.stringify(payload, null, 2))}</pre>
     `;
     resultBox.hidden = false;
     setResultDismissVisible(true);
+    setResultExportVisible(true);
     return;
   }
+
+  lastExportPayload = cloneData({ results: questions });
 
   const html = questions
     .map((item, index) => {
@@ -667,6 +780,7 @@ function renderResult(payload, options = {}) {
   resultContent.innerHTML = html;
   resultBox.hidden = false;
   setResultDismissVisible(true);
+  setResultExportVisible(true);
 
   if (saveToStorage) {
     const snapshot = cloneData({ results: questions });
@@ -751,8 +865,7 @@ async function handleFollowUpSubmit(button) {
 
     const payload = await response.json().catch(() => null);
     if (!response.ok) {
-      const message = payload?.error || `Ошибка сервера: ${response.status}`;
-      throw new Error(message);
+      throw new Error(formatApiErrorResponse(payload, response));
     }
 
     const newGrade = toNumberScore(payload?.newGrade ?? currentGrade);
@@ -787,7 +900,7 @@ async function handleFollowUpSubmit(button) {
     }
   } catch (error) {
     feedbackNode.hidden = false;
-    feedbackNode.textContent = error.message || "Не удалось проверить уточняющий ответ.";
+    feedbackNode.textContent = formatFetchFailureMessage(error);
     feedbackNode.classList.add("follow-up-feedback-error");
   } finally {
     if (wrapper.dataset.awarded !== "true") {
@@ -800,6 +913,7 @@ async function handleFollowUpSubmit(button) {
 function showLoader(titleText = "Проверка ответов выполняется", hintText = "") {
   let dots = "";
   setResultDismissVisible(false);
+  setResultExportVisible(false);
   resultContent.innerHTML = `
     <p class="loader-text">${escapeHtml(titleText)}<span id="loader-dots"></span></p>
     ${hintText ? `<p class="loader-hint">${escapeHtml(hintText)}</p>` : ""}
@@ -826,15 +940,18 @@ function hideLoader() {
 }
 
 function showError(message) {
+  lastExportPayload = null;
   resultContent.innerHTML = `
     <p class="error-title">Не удалось выполнить проверку.</p>
     <p class="error-message">${escapeHtml(message)}</p>
   `;
   resultBox.hidden = false;
   setResultDismissVisible(true);
+  setResultExportVisible(false);
 }
 
 function showRateLimitStatus(message) {
+  lastExportPayload = null;
   resultContent.innerHTML = `
     <div class="status-429">
       <p class="status-429-title">Лимит запросов к AI временно исчерпан</p>
@@ -844,6 +961,7 @@ function showRateLimitStatus(message) {
   `;
   resultBox.hidden = false;
   setResultDismissVisible(true);
+  setResultExportVisible(false);
 }
 
 form.addEventListener("submit", async (event) => {
@@ -891,13 +1009,12 @@ form.addEventListener("submit", async (event) => {
           showRateLimitStatus(rateMessage);
           return;
         }
-        const apiMessage = payload && payload.error ? payload.error : `Ошибка сервера: ${response.status}`;
-        throw new Error(apiMessage);
+        throw new Error(formatApiErrorResponse(payload, response));
       }
 
       renderResult(payload, { saveToStorage: true, addToHistory: true });
     } catch (error) {
-      showError(error.message || "Неизвестная ошибка");
+      showError(formatFetchFailureMessage(error));
     } finally {
       hideLoader();
     }
@@ -948,14 +1065,13 @@ form.addEventListener("submit", async (event) => {
         showRateLimitStatus(rateMessage);
         return;
       }
-      const apiMessage = payload && payload.error ? payload.error : `Ошибка сервера: ${response.status}`;
-      throw new Error(apiMessage);
+      throw new Error(formatApiErrorResponse(payload, response));
     }
 
     const data = payload;
     renderResult(data, { saveToStorage: true, addToHistory: true });
   } catch (error) {
-    showError(error.message || "Неизвестная ошибка");
+    showError(formatFetchFailureMessage(error));
   } finally {
     hideLoader();
   }

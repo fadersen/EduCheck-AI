@@ -4,12 +4,14 @@
   "description": "Express server for student self-testing app",
   "main": "server.js",
   "scripts": {
-    "start": "node server.js"
+    "start": "node server.js",
+    "test": "node --test ./tests/openrouter.test.js"
   },
   "dependencies": {
     "cors": "^2.8.5",
     "dotenv": "^17.2.1",
     "express": "^5.1.0",
+    "express-rate-limit": "^8.5.1",
     "multer": "^2.0.2",
     "openai": "^6.36.0"
   }

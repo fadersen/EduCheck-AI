@@ -435,6 +435,18 @@ body[data-theme="dark"] .topic-name-input {
   color: var(--text-main);
 }
 
+.field-hint {
+  margin: 6px 0 10px;
+  font-size: 0.84rem;
+  line-height: 1.45;
+  color: var(--text-secondary);
+  max-width: 52ch;
+}
+
+.field-hint--answers {
+  margin-top: 4px;
+}
+
 .image-drop-zone {
   position: relative;
   min-height: 160px;
@@ -638,6 +650,45 @@ body[data-theme="dark"] .image-replace-btn {
   align-items: flex-start;
   gap: 12px;
   margin-bottom: 14px;
+  flex-wrap: wrap;
+}
+
+.result-box-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-left: auto;
+}
+
+.result-export-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.result-export-btn {
+  border: 1px solid var(--surface-border);
+  border-radius: 12px;
+  padding: 8px 14px;
+  font-family: var(--font-display);
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+  background: rgba(255, 255, 255, 0.55);
+  color: var(--text-main);
+  transition: background var(--transition), transform var(--transition);
+}
+
+.result-export-btn:hover {
+  background: var(--accent-soft);
+  transform: translateY(-1px);
+}
+
+body[data-theme="dark"] .result-export-btn {
+  background: rgba(14, 20, 42, 0.45);
+  color: var(--text-main);
 }
 
 .result-box-header h2 {

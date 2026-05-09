@@ -4,11 +4,13 @@ const express = require("express");
 const cors = require("cors");
 const path = require("path");
 const multer = require("multer");
+const rateLimit = require("express-rate-limit");
 const {
   OPENROUTER_API_KEY,
   MODEL_CANDIDATES,
   safeParseModelJson,
   normalizeModelPayload,
+  applyAnswerQualityFloor,
   normalizeGeneratedQuestions,
   buildMessages,
   buildTopicGenerationMessages,
@@ -18,6 +20,27 @@ const {
 
 const app = express();
 const PORT = process.env.PORT || 3000;
+
+if (process.env.NODE_ENV === "production" || process.env.TRUST_PROXY === "1") {
+  app.set("trust proxy", 1);
+}
+
+const rateLimitWindowMs = 15 * 60 * 1000;
+const rateLimitMax = Math.max(
+  5,
+  Number.parseInt(process.env.RATE_LIMIT_MAX_PER_15MIN || "60", 10) || 60,
+);
+const apiLimiter = rateLimit({
+  windowMs: rateLimitWindowMs,
+  max: rateLimitMax,
+  standardHeaders: true,
+  legacyHeaders: false,
+  skip: (req) => req.method === "GET" && req.path === "/health",
+  message: {
+    error:
+      "Слишком много запросов с этого адреса. Подождите несколько минут или попробуйте позже.",
+  },
+});
 
 const upload = multer({
   storage: multer.memoryStorage(),
@@ -34,9 +57,19 @@ app.use(cors());
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
+app.use("/api", apiLimiter);
+
+/** Лёгкий endpoint для пингов (UptimeRobot и т.п.) — уменьшает «холодный старт» на бесплатном Render. */
+app.get("/api/health", (_req, res) => {
+  res.json({ ok: true, uptimeSec: Math.round(process.uptime()) });
+});
+
 app.post("/api/generate-topic-questions", async (req, res) => {
   if (!OPENROUTER_API_KEY) {
-    return res.status(500).json({ error: "Не задан OPENROUTER_API_KEY в .env." });
+    return res.status(500).json({
+      error:
+        "Не задан OPENROUTER_API_KEY. Добавьте ключ в .env локально или в Environment на Render / другом хостинге.",
+    });
   }
 
   const topic = String(req.body.topic || "").trim();
@@ -81,7 +114,10 @@ app.post("/api/generate-topic-questions", async (req, res) => {
 
 app.post("/api/check-topic", async (req, res) => {
   if (!OPENROUTER_API_KEY) {
-    return res.status(500).json({ error: "Не задан OPENROUTER_API_KEY в .env." });
+    return res.status(500).json({
+      error:
+        "Не задан OPENROUTER_API_KEY. Добавьте ключ в .env локально или в Environment на Render / другом хостинге.",
+    });
   }
 
   const topic = String(req.body.topic || "").trim();
@@ -103,7 +139,7 @@ app.post("/api/check-topic", async (req, res) => {
 
   try {
     const messages = buildTopicGradeMessages(topic, cleanQuestions, answers);
-    const raw = await requestWithFallback(messages);
+    const raw = await requestWithFallback(messages, { temperature: 0.2 });
     const parsed = safeParseModelJson(raw);
 
     if (!parsed) {
@@ -111,6 +147,7 @@ app.post("/api/check-topic", async (req, res) => {
     }
 
     const normalized = normalizeModelPayload(parsed);
+    applyAnswerQualityFloor(normalized, { questionLines: cleanQuestions, answers });
     if (!Array.isArray(normalized.results) || normalized.results.length === 0) {
       return res.status(502).json({ error: "Модель вернула пустой результат." });
     }
@@ -136,7 +173,10 @@ app.post("/api/check", (req, res) => {
     }
 
     if (!OPENROUTER_API_KEY) {
-      return res.status(500).json({ error: "Не задан OPENROUTER_API_KEY в .env." });
+      return res.status(500).json({
+      error:
+        "Не задан OPENROUTER_API_KEY. Добавьте ключ в .env локально или в Environment на Render / другом хостинге.",
+    });
     }
 
     const answers = (req.body.answers || "").trim();
@@ -154,7 +194,7 @@ app.post("/api/check", (req, res) => {
 
     try {
       const messages = buildMessages({ answers, questionsText, imageFile });
-      const raw = await requestWithFallback(messages);
+      const raw = await requestWithFallback(messages, { temperature: 0.2 });
       const parsed = safeParseModelJson(raw);
 
       if (!parsed) {
@@ -162,6 +202,7 @@ app.post("/api/check", (req, res) => {
       }
 
       const normalized = normalizeModelPayload(parsed);
+      applyAnswerQualityFloor(normalized, { questionsText, answers });
       if (!Array.isArray(normalized.results) || normalized.results.length === 0) {
         return res.status(502).json({ error: "Модель вернула пустой результат." });
       }
@@ -180,7 +221,10 @@ app.post("/api/check", (req, res) => {
 
 app.post("/api/follow-up-check", async (req, res) => {
   if (!OPENROUTER_API_KEY) {
-    return res.status(500).json({ error: "Не задан OPENROUTER_API_KEY в .env." });
+    return res.status(500).json({
+      error:
+        "Не задан OPENROUTER_API_KEY. Добавьте ключ в .env локально или в Environment на Render / другом хостинге.",
+    });
   }
 
   const question = (req.body.question || "").trim();
