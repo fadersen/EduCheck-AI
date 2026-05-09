@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>EduCheck AI — Самотестирование студентов</title>
+    <link rel="icon" type="image/svg+xml" href="favicon.svg" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body data-theme="light">
+    <main class="page">
+      <section class="card">
+        <header class="card-header">
+          <div class="header-top">
+            <div class="brand-row">
+              <span class="brand-mark" aria-hidden="true">
+                <svg width="36" height="36" viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg">
+                  <defs>
+                    <linearGradient id="ecGrad" x1="6" y1="4" x2="32" y2="32" gradientUnits="userSpaceOnUse">
+                      <stop stop-color="#667eea" />
+                      <stop offset="0.5" stop-color="#764ba2" />
+                      <stop offset="1" stop-color="#f093fb" />
+                    </linearGradient>
+                  </defs>
+                  <rect x="2" y="2" width="32" height="32" rx="10" fill="url(#ecGrad)" opacity="0.95" />
+                  <path
+                    d="M10 24V12h4.2l4.8 7.2V12H23v12h-4.1l-4.9-7.4V24H10z"
+                    fill="white"
+                    fill-opacity="0.95"
+                  />
+                </svg>
+              </span>
+              <span class="brand-badge">EduCheck AI</span>
+            </div>
+            <button type="button" class="theme-btn" id="theme-btn" aria-label="Переключить тему">
+              <span class="theme-icon theme-icon-moon" aria-hidden="true">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+                  <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
+                </svg>
+              </span>
+              <span class="theme-icon theme-icon-sun" aria-hidden="true">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+                  <circle cx="12" cy="12" r="4" />
+                  <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41" />
+                </svg>
+              </span>
+            </button>
+          </div>
+          <h1>Самотестирование студентов</h1>
+          <p class="card-subtitle">
+            Загрузите фото или текст вопросов — или укажите только тему: нейросеть составит вопросы и затем оценит ваши ответы.
+          </p>
+        </header>
+
+        <div class="page-tabs" role="tablist" aria-label="Разделы">
+          <button type="button" class="page-tab-btn active" id="tab-check-btn" data-tab="check" aria-pressed="true">
+            Проверка
+          </button>
+          <button type="button" class="page-tab-btn" id="tab-history-btn" data-tab="history" aria-pressed="false">
+            История
+          </button>
+        </div>
+
+        <section id="check-tab-panel">
+          <form class="test-form" id="test-form">
+            <div class="input-mode" role="tablist" aria-label="Способ ввода вопросов">
+              <button type="button" class="mode-btn active" data-mode="photo" aria-pressed="true">
+                <span class="mode-btn-icon" aria-hidden="true">
+                  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+                    <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z" />
+                    <circle cx="12" cy="13" r="4" />
+                  </svg>
+                </span>
+                <span class="mode-btn-label">Загрузить фото вопросов</span>
+              </button>
+              <button type="button" class="mode-btn" data-mode="text" aria-pressed="false">
+                <span class="mode-btn-icon" aria-hidden="true">
+                  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+                    <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+                    <path d="M14 2v6h6M16 13H8M16 17H8M10 9H8" />
+                  </svg>
+                </span>
+                <span class="mode-btn-label">Ввести вопросы текстом</span>
+              </button>
+              <button type="button" class="mode-btn" data-mode="topic" aria-pressed="false">
+                <span class="mode-btn-icon" aria-hidden="true">
+                  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+                    <path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83" />
+                    <circle cx="12" cy="12" r="4" />
+                  </svg>
+                </span>
+                <span class="mode-btn-label">Вопросы по теме</span>
+              </button>
+            </div>
+
+            <div class="mode-panel" id="photo-panel">
+              <label class="label" for="question-image">Фото с вопросами</label>
+              <div class="image-drop-zone" id="image-drop-zone">
+                <input
+                  id="question-image"
+                  name="question-image"
+                  type="file"
+                  accept="image/*"
+                  class="image-file-input"
+                />
+                <div class="image-drop-zone-ui">
+                  <span class="image-drop-icon" aria-hidden="true">
+                    <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round">
+                      <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12" />
+                    </svg>
+                  </span>
+                  <p class="image-drop-text"><strong>Перетащите изображение</strong> или нажмите для выбора</p>
+                  <p class="image-drop-hint">PNG, JPG до 5 МБ</p>
+                </div>
+              </div>
+              <div class="image-preview" id="image-preview-wrapper" hidden>
+                <img id="image-preview" alt="" decoding="async" />
+                <button type="button" class="image-replace-btn" id="image-replace-btn">
+                  Выбрать другое изображение
+                </button>
+              </div>
+            </div>
+
+            <div class="mode-panel hidden" id="text-panel">
+              <label class="label" for="questions-text">Вопросы</label>
+              <textarea
+                id="questions-text"
+                name="questions-text"
+                rows="6"
+                placeholder="Введите вопросы текстом..."
+              ></textarea>
+            </div>
+
+            <div class="mode-panel hidden" id="topic-panel">
+              <label class="label" for="topic-name-input">Название темы</label>
+              <input
+                type="text"
+                id="topic-name-input"
+                name="topic-name"
+                class="topic-name-input"
+                maxlength="500"
+                placeholder="Например: Основы объектно-ориентированного программирования"
+                autocomplete="off"
+              />
+              <button type="button" class="generate-topic-btn" id="generate-topic-btn">
+                Сгенерировать вопросы нейросетью
+              </button>
+              <div id="generated-questions-block" class="generated-questions-block hidden">
+                <p class="label generated-questions-heading">Вопросы для самопроверки</p>
+                <ol id="generated-questions-list" class="generated-questions-list"></ol>
+              </div>
+            </div>
+
+            <div class="field-group">
+              <label class="label" for="answers-text">Ответы студента</label>
+              <textarea
+                id="answers-text"
+                name="answers-text"
+                rows="6"
+                placeholder="Введите ответы студента..."
+              ></textarea>
+            </div>
+
+            <button type="submit" class="submit-btn">
+              <span class="submit-btn-label">Проверить знания</span>
+              <span class="submit-btn-icon" aria-hidden="true">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M5 12h14M12 5l7 7-7 7" />
+                </svg>
+              </span>
+            </button>
+          </form>
+
+          <section class="result-box" id="result-box" hidden>
+            <div class="result-box-header">
+              <h2>Результат</h2>
+              <button
+                type="button"
+                class="result-dismiss-btn"
+                id="result-dismiss-btn"
+                hidden
+                aria-label="Удалить результат с экрана"
+                title="Удалить результат"
+              >
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M3 6h18M8 6V4a2 2 0 012-2h4a2 2 0 012 2v2M19 6v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6" />
+                  <path d="M10 11v6M14 11v6" />
+                </svg>
+              </button>
+            </div>
+            <p id="result-text"></p>
+          </section>
+        </section>
+
+        <section class="result-box hidden" id="history-tab-panel">
+          <div class="history-panel-header">
+            <h2>История проверок</h2>
+            <button type="button" class="history-clear-btn" id="history-clear-btn">Очистить историю</button>
+          </div>
+          <div id="history-chart-wrap" class="history-chart-wrap" hidden>
+            <h3 class="history-chart-title">Динамика среднего балла</h3>
+            <p class="history-chart-caption">
+              По сохранённым проверкам: слева — более ранние, справа — более поздние сессии.
+            </p>
+            <div id="history-chart-host" class="history-chart-host" role="img" aria-hidden="true"></div>
+            <p id="history-chart-trend" class="history-chart-trend" aria-live="polite"></p>
+          </div>
+          <div id="history-list"></div>
+        </section>
+      </section>
+    </main>
+
+    <script src="script.js"></script>
+  </body>
+</html>

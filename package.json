@@ -1,0 +1,16 @@
+{
+  "name": "student-selftest-app",
+  "version": "1.0.0",
+  "description": "Express server for student self-testing app",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "cors": "^2.8.5",
+    "dotenv": "^17.2.1",
+    "express": "^5.1.0",
+    "multer": "^2.0.2",
+    "openai": "^6.36.0"
+  }
+}
